@@ -1,0 +1,585 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Equipment Manager</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@300;400;500&display=swap');
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f4f0;
+    --surface: #ffffff;
+    --border: #e0ddd6;
+    --text: #1a1a18;
+    --muted: #888880;
+    --accent: #2563eb;
+    --accent-light: #eff6ff;
+    --danger: #dc2626;
+    --success: #16a34a;
+    --warning: #d97706;
+    --mono: 'IBM Plex Mono', monospace;
+    --sans: 'IBM Plex Sans', sans-serif;
+  }
+
+  body {
+    font-family: var(--sans);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    font-size: 14px;
+  }
+
+  header {
+    background: var(--text);
+    color: #fff;
+    padding: 0 32px;
+    height: 52px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  header h1 {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  #status-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: #555;
+    display: inline-block;
+    margin-right: 8px;
+    transition: background 0.3s;
+  }
+  #status-dot.ok { background: #4ade80; }
+  #status-dot.err { background: #f87171; }
+
+  #status-text { font-family: var(--mono); font-size: 11px; color: #aaa; }
+
+  nav {
+    display: flex;
+    gap: 0;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 0 32px;
+  }
+
+  nav button {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    background: none;
+    border: none;
+    border-bottom: 2px solid transparent;
+    padding: 14px 20px;
+    cursor: pointer;
+    color: var(--muted);
+    transition: all 0.15s;
+  }
+
+  nav button.active {
+    color: var(--text);
+    border-bottom-color: var(--text);
+  }
+
+  nav button:hover:not(.active) { color: var(--text); }
+
+  main { max-width: 960px; margin: 0 auto; padding: 32px; }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 24px;
+  }
+
+  .panel-header h2 {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  /* Table */
+  .table-wrap { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+
+  table { width: 100%; border-collapse: collapse; }
+
+  thead { background: var(--bg); }
+
+  th {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  td {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--border);
+    font-size: 13px;
+  }
+
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: var(--bg); }
+
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+
+  .badge-ok { background: #dcfce7; color: #15803d; }
+  .badge-warn { background: #fef3c7; color: #92400e; }
+  .badge-out { background: #fee2e2; color: #991b1b; }
+
+  /* Buttons */
+  .btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+    padding: 8px 16px;
+    border-radius: 4px;
+    border: 1px solid transparent;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .btn-primary { background: var(--text); color: #fff; }
+  .btn-primary:hover { background: #333; }
+  .btn-ghost { background: none; border-color: var(--border); color: var(--text); }
+  .btn-ghost:hover { border-color: var(--text); }
+  .btn-danger { background: none; border-color: var(--danger); color: var(--danger); }
+  .btn-danger:hover { background: var(--danger); color: #fff; }
+  .btn-success { background: var(--success); color: #fff; border-color: var(--success); }
+  .btn-sm { padding: 4px 10px; font-size: 10px; }
+
+  /* Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.4);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border-radius: 8px;
+    padding: 32px;
+    width: 440px;
+    max-width: 90vw;
+  }
+
+  .modal h3 {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    margin-bottom: 24px;
+  }
+
+  .form-group { margin-bottom: 16px; }
+
+  label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  input, select {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    font-family: var(--sans);
+    font-size: 13px;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color 0.15s;
+  }
+
+  input:focus, select:focus { border-color: var(--accent); background: #fff; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 24px; }
+
+  .empty {
+    text-align: center;
+    padding: 48px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.05em;
+  }
+
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--text);
+    color: #fff;
+    padding: 12px 20px;
+    border-radius: 4px;
+    font-family: var(--mono);
+    font-size: 11px;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: all 0.2s;
+    z-index: 200;
+  }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .toast.err { background: var(--danger); }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Equipment Manager</h1>
+  <span><span id="status-dot"></span><span id="status-text">connecting...</span></span>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('inventory')">Inventory</button>
+  <button onclick="switchTab('renting')">Renting</button>
+  <button onclick="switchTab('history')">History</button>
+</nav>
+
+<main>
+
+  <!-- INVENTORY -->
+  <div id="tab-inventory" class="panel active">
+    <div class="panel-header">
+      <h2>Inventory</h2>
+      <button class="btn btn-primary" onclick="openModal('add-item')">+ Add Item</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Name</th><th>Category</th><th>Total</th><th>Available</th><th>Status</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="inventory-body">
+          <tr><td colspan="7" class="empty">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- RENTING -->
+  <div id="tab-renting" class="panel">
+    <div class="panel-header">
+      <h2>Currently Renting</h2>
+      <button class="btn btn-primary" onclick="openModal('rent-item')">+ Rent Item</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Item</th><th>Borrower</th><th>Qty</th><th>Rented At</th><th>Due Date</th><th></th>
+          </tr>
+        </thead>
+        <tbody id="renting-body">
+          <tr><td colspan="7" class="empty">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- HISTORY -->
+  <div id="tab-history" class="panel">
+    <div class="panel-header">
+      <h2>Loan History</h2>
+      <button class="btn btn-ghost" onclick="loadHistory()">↻ Refresh</button>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Item</th><th>Borrower</th><th>Qty</th><th>Rented At</th><th>Returned At</th><th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="history-body">
+          <tr><td colspan="7" class="empty">Loading...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</main>
+
+<!-- ADD ITEM MODAL -->
+<div class="modal-overlay" id="modal-add-item">
+  <div class="modal">
+    <h3>Add Item</h3>
+    <div class="form-group">
+      <label>Name</label>
+      <input id="item-name" type="text" placeholder="MacBook Pro">
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Category</label>
+        <input id="item-category" type="text" placeholder="PC">
+      </div>
+      <div class="form-group">
+        <label>Quantity</label>
+        <input id="item-qty" type="number" value="1" min="1">
+      </div>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <input id="item-desc" type="text" placeholder="Optional">
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('add-item')">Cancel</button>
+      <button class="btn btn-primary" onclick="addItem()">Add</button>
+    </div>
+  </div>
+</div>
+
+<!-- RENT ITEM MODAL -->
+<div class="modal-overlay" id="modal-rent-item">
+  <div class="modal">
+    <h3>Rent Item</h3>
+    <div class="form-group">
+      <label>Item</label>
+      <select id="rent-item-id"></select>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Borrower Name</label>
+        <input id="rent-borrower" type="text" placeholder="John Doe">
+      </div>
+      <div class="form-group">
+        <label>Quantity</label>
+        <input id="rent-qty" type="number" value="1" min="1">
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label>Email (optional)</label>
+        <input id="rent-email" type="email" placeholder="john@example.com">
+      </div>
+      <div class="form-group">
+        <label>Due Date (optional)</label>
+        <input id="rent-due" type="date">
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-ghost" onclick="closeModal('rent-item')">Cancel</button>
+      <button class="btn btn-primary" onclick="rentItem()">Rent</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const API = 'http://127.0.0.1:8001';
+let itemsCache = [];
+
+async function apiFetch(path, opts={}) {
+  const r = await fetch(API + path, {
+    headers: {'Content-Type': 'application/json'},
+    ...opts
+  });
+  if (!r.ok) throw new Error(await r.text());
+  return r.json();
+}
+
+function toast(msg, err=false) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast show' + (err ? ' err' : '');
+  setTimeout(() => t.className = 'toast', 2500);
+}
+
+function fmt(dt) {
+  if (!dt) return '—';
+  return new Date(dt).toLocaleDateString('en-US', {month:'short', day:'numeric', year:'numeric'});
+}
+
+async function checkStatus() {
+  try {
+    await apiFetch('/');
+    document.getElementById('status-dot').className = 'ok';
+    document.getElementById('status-text').textContent = 'connected';
+  } catch {
+    document.getElementById('status-dot').className = 'err';
+    document.getElementById('status-text').textContent = 'offline';
+  }
+}
+
+function switchTab(tab) {
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+  document.getElementById('tab-' + tab).classList.add('active');
+  event.target.classList.add('active');
+  if (tab === 'inventory') loadInventory();
+  if (tab === 'renting') loadRenting();
+  if (tab === 'history') loadHistory();
+}
+
+async function loadInventory() {
+  const tbody = document.getElementById('inventory-body');
+  try {
+    const items = await apiFetch('/items/');
+    itemsCache = items;
+    if (!items.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">No items yet</td></tr>'; return; }
+    tbody.innerHTML = await Promise.all(items.map(async i => {
+      const s = await apiFetch(`/items/${i.id}/status`);
+      const avail = s.available_quantity;
+      const badge = avail === 0 ? 'badge-out' : avail < i.quantity ? 'badge-warn' : 'badge-ok';
+      const label = avail === 0 ? 'Out' : avail < i.quantity ? 'Partial' : 'Available';
+      return `<tr>
+        <td style="font-family:var(--mono);color:var(--muted)">#${i.id}</td>
+        <td><strong>${i.name}</strong></td>
+        <td style="color:var(--muted)">${i.category || '—'}</td>
+        <td style="font-family:var(--mono)">${i.quantity}</td>
+        <td style="font-family:var(--mono)">${avail}</td>
+        <td><span class="badge ${badge}">${label}</span></td>
+        <td><button class="btn btn-ghost btn-sm btn-danger" onclick="deleteItem(${i.id})">Delete</button></td>
+      </tr>`;
+    })).then(rows => rows.join(''));
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="7" class="empty">Failed to load</td></tr>'; }
+}
+
+async function loadRenting() {
+  const tbody = document.getElementById('renting-body');
+  try {
+    const loans = await apiFetch('/loans/active');
+    if (!loans.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">Nothing rented out</td></tr>'; return; }
+    tbody.innerHTML = loans.map(l => {
+      const overdue = l.due_date && new Date(l.due_date) < new Date();
+      return `<tr>
+        <td style="font-family:var(--mono);color:var(--muted)">#${l.id}</td>
+        <td><strong>${l.item_name}</strong></td>
+        <td>${l.borrower_name}</td>
+        <td style="font-family:var(--mono)">${l.quantity}</td>
+        <td style="font-family:var(--mono);color:var(--muted)">${fmt(l.loaned_at)}</td>
+        <td style="color:${overdue ? 'var(--danger)' : 'inherit'}">${fmt(l.due_date)}</td>
+        <td><button class="btn btn-success btn-sm" onclick="returnItem(${l.id})">Return</button></td>
+      </tr>`;
+    }).join('');
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="7" class="empty">Failed to load</td></tr>'; }
+}
+
+async function loadHistory() {
+  const tbody = document.getElementById('history-body');
+  try {
+    const loans = await apiFetch('/loans/history');
+    if (!loans.length) { tbody.innerHTML = '<tr><td colspan="7" class="empty">No history yet</td></tr>'; return; }
+    tbody.innerHTML = loans.map(l => {
+      const returned = !!l.returned_at;
+      return `<tr>
+        <td style="font-family:var(--mono);color:var(--muted)">#${l.id}</td>
+        <td><strong>${l.item_name}</strong></td>
+        <td>${l.borrower_name}</td>
+        <td style="font-family:var(--mono)">${l.quantity}</td>
+        <td style="font-family:var(--mono);color:var(--muted)">${fmt(l.loaned_at)}</td>
+        <td style="font-family:var(--mono);color:var(--muted)">${fmt(l.returned_at)}</td>
+        <td><span class="badge ${returned ? 'badge-ok' : 'badge-warn'}">${returned ? 'Returned' : 'Out'}</span></td>
+      </tr>`;
+    }).join('');
+  } catch(e) { tbody.innerHTML = '<tr><td colspan="7" class="empty">Failed to load</td></tr>'; }
+}
+
+function openModal(name) {
+  if (name === 'rent-item') {
+    const sel = document.getElementById('rent-item-id');
+    sel.innerHTML = itemsCache.map(i => `<option value="${i.id}">${i.name} (qty: ${i.quantity})</option>`).join('');
+    if (!itemsCache.length) { toast('Add items first', true); return; }
+  }
+  document.getElementById('modal-' + name).classList.add('open');
+}
+
+function closeModal(name) {
+  document.getElementById('modal-' + name).classList.remove('open');
+}
+
+async function addItem() {
+  const name = document.getElementById('item-name').value.trim();
+  if (!name) { toast('Name is required', true); return; }
+  try {
+    await apiFetch('/items/', { method:'POST', body: JSON.stringify({
+      name,
+      category: document.getElementById('item-category').value || null,
+      description: document.getElementById('item-desc').value || null,
+      quantity: parseInt(document.getElementById('item-qty').value) || 1,
+    })});
+    closeModal('add-item');
+    toast('Item added');
+    loadInventory();
+  } catch(e) { toast('Failed to add item', true); }
+}
+
+async function deleteItem(id) {
+  if (!confirm('Delete this item?')) return;
+  try {
+    await apiFetch(`/items/${id}`, { method:'DELETE' });
+    toast('Deleted');
+    loadInventory();
+  } catch(e) { toast('Failed to delete', true); }
+}
+
+async function rentItem() {
+  const borrower = document.getElementById('rent-borrower').value.trim();
+  if (!borrower) { toast('Borrower name is required', true); return; }
+  try {
+    await apiFetch('/loans/', { method:'POST', body: JSON.stringify({
+      item_id: parseInt(document.getElementById('rent-item-id').value),
+      borrower_name: borrower,
+      borrower_email: document.getElementById('rent-email').value || null,
+      quantity: parseInt(document.getElementById('rent-qty').value) || 1,
+      due_date: document.getElementById('rent-due').value || null,
+    })});
+    closeModal('rent-item');
+    toast('Rented out');
+    loadInventory();
+  } catch(e) { toast('Not enough items available', true); }
+}
+
+async function returnItem(id) {
+  try {
+    await apiFetch(`/loans/${id}/return`, { method:'PATCH' });
+    toast('Returned ✓');
+    loadRenting();
+  } catch(e) { toast('Failed to return', true); }
+}
+
+// Init
+checkStatus();
+loadInventory();
+</script>
+</body>
+</html>
