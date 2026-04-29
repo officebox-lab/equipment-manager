@@ -1,0 +1,134 @@
+openapi: 3.1.0
+info:
+  title: Equipment Manager
+  description: 社内備品貸出管理API。備品の登録・貸出・返却・履歴確認が可能。
+  version: 1.0.0
+servers:
+  - url: http://localhost:8000
+    description: Local server (replace with your server URL)
+
+paths:
+  /items:
+    get:
+      operationId: listItems
+      summary: 備品一覧取得
+      responses:
+        "200":
+          description: 備品リスト
+    post:
+      operationId: createItem
+      summary: 備品登録
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ItemCreate"
+      responses:
+        "201":
+          description: 登録成功
+
+  /items/{item_id}/status:
+    get:
+      operationId: getItemStatus
+      summary: 備品の貸出状態確認
+      parameters:
+        - name: item_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 備品状態
+
+  /loans:
+    post:
+      operationId: createLoan
+      summary: 備品を借りる
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoanCreate"
+      responses:
+        "201":
+          description: 貸出登録成功
+
+  /loans/active:
+    get:
+      operationId: listActiveLoans
+      summary: 貸出中一覧取得
+      responses:
+        "200":
+          description: 貸出中リスト
+
+  /loans/{loan_id}/return:
+    patch:
+      operationId: returnItem
+      summary: 備品を返却する
+      parameters:
+        - name: loan_id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 返却完了
+
+  /loans/history:
+    get:
+      operationId: loanHistory
+      summary: 貸出履歴取得
+      parameters:
+        - name: item_id
+          in: query
+          required: false
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: 履歴リスト
+
+components:
+  schemas:
+    ItemCreate:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          description: 備品名
+        description:
+          type: string
+        category:
+          type: string
+          description: カテゴリ（例：PC、プロジェクター）
+        quantity:
+          type: integer
+          default: 1
+
+    LoanCreate:
+      type: object
+      required:
+        - item_id
+        - borrower_name
+      properties:
+        item_id:
+          type: integer
+        borrower_name:
+          type: string
+        borrower_email:
+          type: string
+        quantity:
+          type: integer
+          default: 1
+        due_date:
+          type: string
+          format: date
+          description: 返却期限 (YYYY-MM-DD)
+        note:
+          type: string
